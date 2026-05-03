@@ -1,65 +1,89 @@
-import Image from "next/image";
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { BarChart3, Users, ChevronRight } from "lucide-react";
 
 export default function Home() {
+  const [pollsData, setPollsData] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    fetch("/api/polls")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.polls) setPollsData(data.polls);
+        setIsLoading(false);
+      })
+      .catch((err) => {
+        console.error(err);
+        setIsLoading(false);
+      });
+  }, []);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
+    <div className="flex flex-col gap-8 py-8">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-400 to-indigo-500 bg-clip-text text-transparent">
+            Live Polls
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+          <p className="text-gray-400 mt-1">Vote in real-time or create your own poll.</p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+        <Link
+          href="/polls/new"
+          className="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-lg font-medium transition-colors shadow-lg shadow-indigo-500/20"
+        >
+          Create Poll
+        </Link>
+      </div>
+
+      {isLoading ? (
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <div key={i} className="bg-gray-900/50 rounded-xl p-6 border border-white/5 animate-pulse h-40"></div>
+          ))}
         </div>
-      </main>
+      ) : pollsData.length === 0 ? (
+        <div className="text-center py-20 bg-gray-900/30 rounded-xl border border-white/5">
+          <BarChart3 className="mx-auto h-12 w-12 text-gray-500 mb-4" />
+          <h3 className="text-lg font-medium text-gray-300">No polls found</h3>
+          <p className="text-gray-500 mt-1">Be the first one to create a poll!</p>
+        </div>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {pollsData.map((poll) => (
+            <Link
+              key={poll._id}
+              href={`/polls/${poll._id}`}
+              className="bg-gray-900/50 hover:bg-gray-800/80 rounded-xl p-6 border border-white/5 hover:border-white/10 transition-all group flex flex-col"
+            >
+              <div className="flex items-start justify-between mb-4">
+                <h3 className="font-semibold text-lg line-clamp-2 leading-tight group-hover:text-indigo-400 transition-colors">
+                  {poll.title}
+                </h3>
+                {poll.isClosed && (
+                  <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-1 bg-red-500/20 text-red-400 rounded-md shrink-0 ml-2">
+                    Closed
+                  </span>
+                )}
+              </div>
+              
+              <div className="mt-auto pt-4 flex items-center justify-between text-sm text-gray-500 border-t border-white/5">
+                <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-1.5">
+                    <Users size={14} />
+                    <span>{poll.totalVotes} votes</span>
+                  </div>
+                </div>
+                <div className="flex items-center text-indigo-500/0 group-hover:text-indigo-400 transition-colors">
+                  <ChevronRight size={16} />
+                </div>
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
